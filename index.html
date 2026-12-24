@@ -290,6 +290,28 @@ function tick(){
 go.onclick=()=>{const p=pom();try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
  if(p.end){p.left=Math.max(1,p.end-Date.now());p.end=0}else{p.end=Date.now()+(p.left||p.len[p.mode]*60000);p.left=0}save();tick()};
 rs.onclick=()=>{const p=pom();p.mode=0;p.end=p.left=0;save();tick()};
+bk.hidden=true;b1.textContent="Salvar backup";
+const file=el("input"),last=el("p");file.type="file";file.accept=".txt,.json";file.hidden=true;panes[3].append(file,last);
+const info=()=>last.textContent=s.saved?"Último backup: "+new Date(s.saved).toLocaleDateString("pt-BR"):"Nenhum backup salvo ainda.";
+b1.onclick=async()=>{
+ const before=s.saved;s.saved=Date.now();
+ const f=new File([JSON.stringify(s)],"lifeup-backup-"+iso(new Date())+".txt",{type:"text/plain"});
+ try{
+  if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+  else{const a=el("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+  save();
+ }catch(e){s.saved=before;$("msg").textContent="Backup não salvo."}
+ info();
+};
+b2.onclick=()=>file.click();
+file.onchange=async()=>{
+ const f=file.files[0];if(!f)return;let v;try{v=JSON.parse(await f.text())}catch(e){}
+ file.value="";
+ if(!v||!Array.isArray(v.quests)||!v.days||!v.attr||!v.done){$("msg").textContent="Esse arquivo não é um backup do Life Up.";return}
+ if(!confirm("Substituir o progresso atual por este backup?"))return;
+ s=v;save();render();tick();info();$("msg").textContent="Backup restaurado.";
+};
+info();
 show(0);render();tick();setInterval(tick,500);
 </script>
 </body>
