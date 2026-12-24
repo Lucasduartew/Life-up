@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ascensão</title>
+<title>Life Up</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Life Up">
 <meta name="claude:search" content="Ascensão é um RPG de hábitos em português para evolução pessoal. A pessoa cumpre missões diárias de mente, academia, estudos e alimentação, ganha XP, sobe de nível e de rank e mantém uma sequência de dias.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -268,7 +270,27 @@ b2.onclick=()=>{let v;try{v=JSON.parse(bk.value)}catch(e){}
  s=v;b2.textContent="Restaurar backup";bk.value="";save();render();$("msg").textContent="Backup restaurado."};
 const baseRender=render;
 render=function(){baseRender();panels()};
-show(0);render();
+const clock=el("h1"),phase=el("p"),go=el("button","","pri"),rs=el("button","Zerar"),pr=el("div","","row"),min=[el("input"),el("input")];
+const cfg=el("div","","it");["Foco (min)","Pausa (min)"].forEach((n,i)=>{const lb=el("label",n),f=min[i];f.type="number";f.min=1;f.max=120;f.style.width="100%";f.onchange=()=>{const p=pom();p.len[i]=Math.min(120,Math.max(1,Math.round(+f.value)||p.len[i]));p.end=p.left=0;save();tick()};lb.append(f);cfg.append(lb)});
+clock.style.textAlign="center";pr.append(go,rs);panes[0].append(H("Pomodoro"),phase,clock,pr,cfg);
+function pom(){return s.pom=s.pom||{len:[25,5],mode:0,end:0,left:0,count:0}}
+let audio;
+function beep(){try{const o=audio.createOscillator();o.connect(audio.destination);o.start();o.stop(audio.currentTime+.6)}catch(e){}}
+function tick(){
+ const p=pom();let ms=p.end?p.end-Date.now():p.left||p.len[p.mode]*60000;
+ if(p.end&&ms<=0){
+  if(p.mode===0){p.count++;s.xp+=10;s.attr.estudos=(s.attr.estudos||0)+10;$("msg").textContent="Foco concluído: +10 XP em Estudos. Hora da pausa."}else $("msg").textContent="Pausa encerrada. Volte ao foco.";
+  p.mode=1-p.mode;p.end=p.left=0;ms=p.len[p.mode]*60000;beep();save();render();
+ }
+ const t=Math.ceil(ms/1000);clock.textContent=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+ phase.textContent=(p.mode?"Pausa":"Foco")+". Ciclos concluídos: "+p.count;
+ go.textContent=p.end?"Pausar":p.left?"Continuar":"Iniciar";
+ min.forEach((f,i)=>{if(document.activeElement!==f)f.value=p.len[i]});
+}
+go.onclick=()=>{const p=pom();try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+ if(p.end){p.left=Math.max(1,p.end-Date.now());p.end=0}else{p.end=Date.now()+(p.left||p.len[p.mode]*60000);p.left=0}save();tick()};
+rs.onclick=()=>{const p=pom();p.mode=0;p.end=p.left=0;save();tick()};
+show(0);render();tick();setInterval(tick,500);
 </script>
 </body>
 </html>
